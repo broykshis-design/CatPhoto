@@ -143,8 +143,7 @@
   .log-line.warn { color: #ffcc00; }
   .log-line.err { color: var(--neon-red); }
   .log-line.info { color: var(--neon-cyan); }
-
-  .side-panel {
+   .side-panel {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -214,10 +213,6 @@
     letter-spacing: 2px;
   }
 
-  .pass-input:focus {
-    box-shadow: 0 0 10px rgba(255, 42, 85, 0.6);
-  }
-
   .submit-pass-btn {
     background: var(--neon-red);
     border: none;
@@ -226,11 +221,6 @@
     font-weight: bold;
     padding: 0 14px;
     cursor: pointer;
-    transition: 0.15s;
-  }
-
-  .submit-pass-btn:hover {
-    background: #ff5274;
   }
 
   .error-banner {
@@ -256,44 +246,36 @@
     font-size: 0.92rem;
     font-weight: bold;
     cursor: pointer;
-    transition: 0.12s;
   }
 
   .key-btn:active, .key-btn:hover {
     background: var(--neon-red);
   }
 
-  /* Всплывающее предупреждение по таймеру */
   .alert-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(4, 6, 10, 0.88);
-    z-index: 10;
+    background: rgba(4, 6, 10, 0.9);
+    z-index: 999;
     display: none;
     justify-content: center;
     align-items: center;
     padding: 16px;
-    backdrop-filter: blur(3px);
+    backdrop-filter: blur(4px);
   }
 
   .alert-overlay.active {
     display: flex;
-    animation: fadeInAlert 0.2s ease;
-  }
-
-  @keyframes fadeInAlert {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
   }
 
   .alert-modal {
     width: 100%;
     max-width: 680px;
-    background: rgba(18, 5, 10, 0.96);
+    background: rgba(18, 5, 10, 0.98);
     border: 2px solid var(--neon-red);
-    box-shadow: 0 0 45px rgba(255, 42, 85, 0.65), inset 0 0 25px rgba(255, 42, 85, 0.25);
+    box-shadow: 0 0 45px rgba(255, 42, 85, 0.75), inset 0 0 25px rgba(255, 42, 85, 0.25);
     border-radius: 6px;
-    padding: 26px 22px;
+    padding: 28px 20px;
     text-align: center;
   }
 
@@ -313,8 +295,8 @@
     font-weight: bold;
     line-height: 1.5;
     letter-spacing: 1px;
-    text-shadow: 0 0 12px rgba(255, 42, 85, 0.8);
-    margin-bottom: 16px;
+    text-shadow: 0 0 12px rgba(255, 42, 85, 0.85);
+    margin-bottom: 18px;
   }
 
   .alert-timer-bar {
@@ -331,77 +313,24 @@
     background: var(--neon-red);
   }
 
-  /* Адаптация под мобильные экраны */
   @media (max-width: 740px) {
-    body {
-      padding: 6px;
-      align-items: center;
-    }
-    .container {
-      grid-template-columns: 1fr;
-      padding: 12px;
-      gap: 10px;
-    }
-    .header {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 6px;
-      padding-bottom: 8px;
-    }
-    .title-alert {
-      font-size: 0.98rem;
-      letter-spacing: 0.5px;
-    }
-    .safe-badge {
-      font-size: 0.65rem;
-      padding: 2px 6px;
-    }
-    .terminal-box {
-      height: 145px;
-      font-size: 0.75rem;
-      padding: 8px;
-      gap: 4px;
-    }
-    .side-panel {
-      gap: 8px;
-    }
-    .status-card {
-      padding: 8px 10px;
-    }
-    .status-card h3 {
-      font-size: 0.8rem;
-      margin-bottom: 4px;
-    }
-    .lock-box {
-      padding: 10px;
-    }
-    .lock-label {
-      font-size: 0.75rem;
-    }
-    .pass-input {
-      font-size: 16px;
-      padding: 7px 8px;
-    }
-    .submit-pass-btn {
-      padding: 0 12px;
-      font-size: 0.82rem;
-    }
-    .error-banner {
-      font-size: 0.74rem;
-      min-height: 16px;
-      margin-bottom: 5px;
-    }
-    .key-btn {
-      padding: 8px 2px;
-      font-size: 0.85rem;
-    }
-    .alert-modal {
-      padding: 20px 14px;
-    }
-    .alert-modal-text {
-      font-size: 1.02rem;
-      line-height: 1.45;
-    }
+    body { padding: 6px; }
+    .container { grid-template-columns: 1fr; padding: 12px; gap: 10px; }
+    .header { flex-direction: column; align-items: flex-start; gap: 6px; padding-bottom: 8px; }
+    .title-alert { font-size: 0.98rem; letter-spacing: 0.5px; }
+    .safe-badge { font-size: 0.65rem; padding: 2px 6px; }
+    .terminal-box { height: 145px; font-size: 0.75rem; padding: 8px; }
+    .side-panel { gap: 8px; }
+    .status-card { padding: 8px 10px; }
+    .status-card h3 { font-size: 0.8rem; margin-bottom: 4px; }
+    .lock-box { padding: 10px; }
+    .lock-label { font-size: 0.75rem; }
+    .pass-input { font-size: 16px; padding: 7px 8px; }
+    .submit-pass-btn { padding: 0 12px; font-size: 0.82rem; }
+    .error-banner { font-size: 0.74rem; min-height: 16px; margin-bottom: 5px; }
+    .key-btn { padding: 8px 2px; font-size: 0.85rem; }
+    .alert-modal { padding: 22px 14px; }
+    .alert-modal-text { font-size: 1.05rem; line-height: 1.45; }
   }
 </style>
 </head>
@@ -444,10 +373,19 @@
   </div>
 </div>
 
-<!-- Периодическое всплывающее окно -->
-<div class="alert-overlay" id="alertOverlay" onclick="hidePopupAlert()">
+<div class="alert-overlay" id="alertOverlay">
   <div class="alert-modal">
- <script>
+    <div class="alert-modal-tag">СИСТЕМНОЕ УВЕДОМЛЕНИЕ // ПЕСОЧНИЦА</div>
+    <div class="alert-modal-text">
+      ⚠ ПОПЫТКА ВЫХОДА,<br>
+      ДАННЫЕ БУДУТ ИДТИ В МОЮ ПАПКУ
+    </div>
+    <div class="alert-timer-bar">
+      <div class="alert-timer-fill" id="alertTimerFill"></div>
+    </div>
+  </div>
+</div>
+<script>
   const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   function playBeep(freq = 520, duration = 0.06, type = 'square') {
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -541,6 +479,8 @@
       progress = 0;
     }
   }, 700);
+
+  // Всплывающее окно каждые 5 секунд ровно на 2 секунды (не закрывается кликом)
   const alertOverlay = document.getElementById('alertOverlay');
   const alertTimerFill = document.getElementById('alertTimerFill');
   let hidePopupTimeout = null;
@@ -558,11 +498,9 @@
     alertTimerFill.style.width = '0%';
 
     clearTimeout(hidePopupTimeout);
-    hidePopupTimeout = setTimeout(hidePopupAlert, 2000);
-  }
-
-  function hidePopupAlert() {
-    alertOverlay.classList.remove('active');
+    hidePopupTimeout = setTimeout(() => {
+      alertOverlay.classList.remove('active');
+    }, 2000);
   }
 
   const popupInterval = setInterval(showPopupAlert, 5000);
@@ -633,7 +571,8 @@
     isStopped = true;
     clearInterval(simInterval);
     clearInterval(popupInterval);
-    hidePopupAlert();
+    clearTimeout(hidePopupTimeout);
+    alertOverlay.classList.remove('active');
     playBeep(880, 0.15, 'sine');
 
     const header = document.getElementById('alertHeader');
