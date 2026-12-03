@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CYBER-SIM // Симуляция блокировки</title>
+<style>
+  :root {
+    --neon-green: #00ff66;
+    --neon-red: #ff2a55;
+    --neon-cyan: #00e5ff;
+    --bg-dark: #06090e;
+    --panel-bg: rgba(10, 16, 24, 0.92);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  body {
+    background-color: var(--bg-dark);
+    color: var(--neon-green);
+    font-family: 'Courier New', Courier, monospace;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  canvas#matrix {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    opacity: 0.35;
+  }
+
+  .scanlines {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+      rgba(18, 16, 16, 0) 50%, 
+      rgba(0, 0, 0, 0.35) 50%
+    );
+    background-size: 100% 4px;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .container {
+    position: relative;
+    z-index: 2;
+    width: 94%;
+    max-width: 980px;
+    background: var(--panel-bg);
+    border: 2px solid var(--neon-red);
+    box-shadow: 0 0 35px rgba(255, 42, 85, 0.45), inset 0 0 20px rgba(255, 42, 85, 0.15);
+    border-radius: 6px;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 20px;
+    animation: glitchBorder 4s infinite;
+  }
+
+  .container.shake {
+    animation: shakeError 0.35s ease;
+  }
+
+  @keyframes shakeError {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-10px); }
+    40% { transform: translateX(10px); }
+    60% { transform: translateX(-7px); }
+    80% { transform: translateX(7px); }
+  }
+
+  @keyframes glitchBorder {
+    0%, 96%, 100% { border-color: var(--neon-red); }
+    97% { border-color: var(--neon-cyan); transform: translate(2px, -1px); }
+    98% { border-color: var(--neon-green); transform: translate(-2px, 1px); }
+  }
+
+  .header {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 42, 85, 0.5);
+    padding-bottom: 12px;
+  }
+
+  .title-alert {
+    color: var(--neon-red);
+    font-size: 1.35rem;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    text-shadow: 0 0 10px rgba(255, 42, 85, 0.7);
+    animation: blink 1.2s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+
+  .safe-badge {
+    font-size: 0.75rem;
+    color: var(--neon-cyan);
+    border: 1px solid var(--neon-cyan);
+    padding: 4px 8px;
+    border-radius: 3px;
+  }
+
+  .terminal-box {
+    background: rgba(0, 0, 0, 0.78);
+    border: 1px solid rgba(0, 255, 102, 0.3);
+    padding: 12px;
+    height: 390px;
+    overflow-y: auto;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .log-line.warn { color: #ffcc00; }
+  .log-line.err { color: var(--neon-red); }
+  .log-line.info { color: var(--neon-cyan); }
+
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .status-card {
+    background: rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 42, 85, 0.4);
+    padding: 12px;
+    border-radius: 4px;
+  }
+
+  .status-card h3 {
+    color: var(--neon-red);
+    font-size: 0.9rem;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .progress-wrap {
+    width: 100%;
+    height: 14px;
+    background: #141a24;
+    border: 1px solid var(--neon-green);
+    margin: 6px 0;
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--neon-green), var(--neon-cyan));
+    transition: width 0.25s ease;
+  }
+
+  /* Блок ввода пароля */
+  .lock-box {
+    background: rgba(20, 4, 10, 0.75);
+    border: 1px solid var(--neon-red);
+    padding: 12px;
+    border-radius: 4px;
+    text-align: center;
+  }
+
+  .lock-label {
+    font-size: 0.8rem;
+    color: #ff809b;
+    margin-bottom: 6px;
+    font-weight: bold;
+  }
+
+  .pass-input-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .pass-input {
+    flex: 1;
+    background: #020408;
+    border: 1px solid var(--neon-red);
+    color: #fff;
+    font-family: inherit;
+    font-size: 1.05rem;
+    padding: 8px 10px;
+    outline: none;
+    letter-spacing: 2px;
+  }
+
+  .pass-input:focus {
+    box-shadow: 0 0 10px rgba(255, 42, 85, 0.6);
+  }
+
+  .submit-pass-btn {
+    background: var(--neon-red);
+    border: none;
+    color: #fff;
+    font-family: inherit;
+    font-weight: bold;
+    padding: 0 14px;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .submit-pass-btn:hover {
+    background: #ff5274;
+  }
+
+  .error-banner {
+    min-height: 20px;
+    font-size: 0.8rem;
+    color: var(--neon-red);
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+
+  .keypad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+
+  .key-btn {
+    background: rgba(255, 42, 85, 0.12);
+    border: 1px solid rgba(255, 42, 85, 0.5);
+    color: #fff;
+    padding: 8px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.12s;
+  }
+
+  .key-btn:hover {
+    background: var(--neon-red);
+  }
+
+  .footer-controls {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding-top: 12px;
+    font-size: 0.85rem;
+  }
+
+  .exit-btn {
+    background: transparent;
+    border: 1px solid var(--neon-green);
+    color: var(--neon-green);
+    padding: 8px 16px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .exit-btn:hover {
+    background: var(--neon-green);
+    color: #000;
+  }
+
+  @media (max-width: 740px) {
+    .container { grid-template-columns: 1fr; }
+    .terminal-box { height: 190px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+<div class="scanlines"></div>
+
+<div class="container" id="mainPanel">
+  <div class="header">
+    <div class="title-alert" id="alertHeader">⚠ ДОСТУП ЗАБЛОКИРОВАН // ВВЕДИТЕ КЛЮЧ</div>
+    <div class="safe-badge">БЕЗОПАСНАЯ ДЕМО-СИМУЛЯЦИЯ</div>
+  </div>
+
+  <div class="terminal-box" id="terminal"></div>
+
+  <div class="side-panel">
+    <div class="status-card">
+      <h3>Статус сессии</h3>
+      <div id="sysInfo" style="font-size: 0.78rem; color: #bbb; line-height: 1.4;"></div>
+      <div style="margin-top: 8px; font-size: 0.8rem;">Шифрование виртуального буфера:</div>
+      <div class="progress-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 0.78rem;">
+        <span id="attemptCounter" style="color: #ff809b;">Попыток входа: 0</span>
+        <span id="progressText">0%</span>
+      </div>
+    </div>
+
+    <div class="lock-box">
+      <div class="lock-label">ВВЕДИТЕ ПАРОЛЬ РАЗБЛОКИРОВКИ:</div>
+      <div class="pass-input-row">
+        <input type="text" id="passwordInput" class="pass-input" placeholder="Введите ключ..." autocomplete="off">
+        <button class="submit-pass-btn" onclick="verifyPassword()">ВВОД</button>
+      </div>
+      <div class="error-banner" id="errorBanner"></div>
+      <div class="keypad-grid" id="keypad"></div>
+    </div>
+  </div>
+
+  <div class="footer-controls">
+    <span style="color: #888;">Вкладку можно закрыть в любой момент. Никакие файлы не затронуты.</span>
+    <button class="exit-btn" onclick="stopSimulation()">[ESC] ЗАВЕРШИТЬ СИМУЛЯЦИЮ</button>
+  </div>
+</div>
+<script>
+  // 1. Звуковой синтезатор на Web Audio API
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playBeep(freq = 520, duration = 0.06, type = 'square') {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  // 2. Фон "Матрица" на Canvas
+  const canvas = document.getElementById('matrix');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const chars = '01ABCDEF#$@%&*<>';
+  const fontSize = 14;
+  let columns = Math.floor(canvas.width / fontSize);
+  let drops = Array(columns).fill(1);
+
+  function drawMatrix() {
+    ctx.fillStyle = 'rgba(6, 9, 14, 0.08)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#00ff66';
+    ctx.font = fontSize + 'px monospace';
+
+    for (let i = 0; i < drops.length; i++) {
+      const text = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+      if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+        drops[i] = 0;
+      }
+      drops[i]++;
+    }
+  }
+  setInterval(drawMatrix, 45);
+
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    columns = Math.floor(canvas.width / fontSize);
+    drops = Array(columns).fill(1);
+  });
+
+  // 3. Безопасная информация о браузере
+  document.getElementById('sysInfo').innerHTML = `
+    Платформа: ${navigator.platform || 'WebClient'} | Экран: ${window.screen.width}x${window.screen.height}<br>
+    Язык: ${navigator.language} | Режим: Демо-песочница
+  `;
+
+  // 4. Логи терминала
+  const terminal = document.getElementById('terminal');
+  const fakeLogs = [
+    { text: '[INIT] Запуск эмулятора сетевого периметра...', type: 'info' },
+    { text: '[SCAN] Проверка открытых портов localhost:8080...', type: '' },
+    { text: '[WARN] Обнаружен нестандартный пакет данных #4092', type: 'warn' },
+    { text: '[TRACE] Маршрутизация через узел 192.168.0.104...', type: '' },
+    { text: '[ALERT] Активирован демонстрационный экран блокировки!', type: 'err' },
+    { text: '[SYS] Генерация случайного хэш-ключа SHA-512...', type: 'info' },
+    { text: '[DUMP] Чтение виртуального буфера памяти 0x00F4A1...', type: '' },
+    { text: '[WARN] Внимание: мастер-ключ не найден в локальном кэше', type: 'warn' }
+  ];
+
+  let logIndex = 0;
+  let progress = 0;
+  let isStopped = false;
+
+  function addLog(text, type = '') {
+    const div = document.createElement('div');
+    div.className = 'log-line ' + type;
+    const time = new Date().toLocaleTimeString();
+    div.textContent = `[${time}] ${text}`;
+    terminal.appendChild(div);
+    terminal.scrollTop = terminal.scrollHeight;
+  }
+
+  const simInterval = setInterval(() => {
+    if (isStopped) return;
+    const item = fakeLogs[logIndex % fakeLogs.length];
+    addLog(item.text, item.type);
+    logIndex++;
+
+    if (progress < 100) {
+      progress = Math.min(100, progress + Math.floor(Math.random() * 5) + 1);
+      document.getElementById('progressBar').style.width = progress + '%';
+      document.getElementById('progressText').textContent = progress + '%';
+    } else {
+      progress = 0;
+    }
+  }, 700);
+
+  // 5. Механика ввода пароля (ни один пароль не подходит)
+  const passwordInput = document.getElementById('passwordInput');
+  const errorBanner = document.getElementById('errorBanner');
+  const mainPanel = document.getElementById('mainPanel');
+  const keypad = document.getElementById('keypad');
+  let failedAttempts = 0;
+
+  const denyMessages = [
+    'ОШИБКА: Неверный ключ доступа!',
+    'ДОСТУП ЗАПРЕЩЕН: Хэш не совпадает!',
+    'ОТКАЗ: Недействительный пароль администратора!',
+    'СБОЙ ПРОВЕРКИ: Ключ отклонен сервером!'
+  ];
+
+  // Цифровая клавиатура на экране
+  const buttons = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'ОЧИСТИТЬ', '0', 'ВВОД'];
+  buttons.forEach(label => {
+    const btn = document.createElement('button');
+    btn.className = 'key-btn';
+    btn.textContent = label;
+    btn.onclick = () => {
+      if (isStopped) return;
+      if (label === 'ОЧИСТИТЬ') {
+        passwordInput.value = '';
+        playBeep(320, 0.07);
+      } else if (label === 'ВВОД') {
+        verifyPassword();
+      } else {
+        passwordInput.value += label;
+        playBeep(600, 0.04);
+      }
+    };
+    keypad.appendChild(btn);
+  });
+
+  function verifyPassword() {
+    if (isStopped) return;
+    const entered = passwordInput.value.trim();
+    if (!entered) {
+      errorBanner.textContent = 'Введите хотя бы один символ!';
+      return;
+    }
+
+    failedAttempts++;
+    document.getElementById('attemptCounter').textContent = `Попыток входа: ${failedAttempts}`;
+
+    // Звук ошибки и тряска окна
+    playBeep(150, 0.25, 'sawtooth');
+    mainPanel.classList.remove('shake');
+    void mainPanel.offsetWidth; // Перезапуск CSS-анимации
+    mainPanel.classList.add('shake');
+
+    const msg = denyMessages[failedAttempts % denyMessages.length];
+    errorBanner.textContent = `${msg} (#${failedAttempts})`;
+    addLog(`[DENIED] Попытка #${failedAttempts} с ключом "${entered}" — ОТКЛОНЕНО`, 'err');
+    passwordInput.value = '';
+  }
+
+  // Нажатие Enter в поле ввода
+  passwordInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      verifyPassword();
+    }
+  });
+
+  // 6. Мгновенная остановка симуляции по кнопке или клавише ESC
+  function stopSimulation() {
+    if (isStopped) return;
+    isStopped = true;
+    clearInterval(simInterval);
+    playBeep(880, 0.15, 'sine');
+
+    const header = document.getElementById('alertHeader');
+    header.textContent = '✔ СИМУЛЯЦИЯ ОСТАНОВЛЕНА // СИСТЕМА В НОРМЕ';
+    header.style.color = '#00ff66';
+    header.style.animation = 'none';
+
+    mainPanel.style.borderColor = '#00ff66';
+    mainPanel.style.animation = 'none';
+    passwordInput.disabled = true;
+    errorBanner.style.color = '#00ff66';
+    errorBanner.textContent = 'Режим демонстрации завершен.';
+    addLog('[OK] Симуляция остановлена пользователем.', 'info');
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      stopSimulation();
+    }
+  });
+</script>
+</body>
+</html>
